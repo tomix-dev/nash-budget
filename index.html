@@ -344,6 +344,8 @@ body.sheet-open{overflow:hidden}
 .mgrid b{display:block;font-family:Unbounded,sans-serif;font-size:17px;margin-top:2px;white-space:nowrap}
 .mine .neg{color:var(--red,#ff5a4e)}
 .msub{margin-top:10px;font-size:12px;color:var(--mute)}
+.soon{display:inline-block;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,#ff7a1a 16%,transparent);color:#ff7a1a;font-weight:600;font-size:12px}
+.row .a.later{color:var(--mute)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.sheet{transition:none}main>section:not([hidden]),.gbg i,.gc{animation:none!important}}
 </style>
@@ -395,7 +397,7 @@ body.sheet-open{overflow:hidden}
 <script>
 {
 const K = 'budget.v2', K1 = 'budget.v1';
-const APP_VER = '2026-12-17.7';
+const APP_VER = '2026-12-17.8';
 const SUPA = {url: 'https://wipqqgpcbrazbijvqjbx.supabase.co', key: 'sb_publishable_cFJAbtB5HvXov-SrMZJBrw_KXKqTClB'};
 const IC = {
   food:'M3 4h2l2.4 11h10.2L20 8H6.2M9 20h.01M17 20h.01',
@@ -693,11 +695,17 @@ function occs() {
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
+// a top-up dated in the future is "expected": it joins the balance only on its date
+const got = f => !f.date || f.date <= today();
+const fundsNow = () => S.funds.filter(got);
+const fundsLater = () => S.funds.filter(f => !got(f));
+const whenTxt = d => d === addDays(today(), 1) ? 'завтра' : fmtD(d);
 function calc() {
   const t = today();
   const oc = occs(), unpaid = oc.filter(o => !o.paid), reserved = unpaid.reduce((s, o) => s + o.val, 0);
-  const fundsT = sum(S.funds), spent = sum(S.expenses);
+  const fundsT = sum(fundsNow()), spent = sum(S.expenses);
   const remaining = fundsT - spent;
+  const later = fundsLater().sort((a, b) => a.date.localeCompare(b.date)), pending = sum(later), pendingNext = later.length ? later[0].date : '';
   const spentToday = sum(S.expenses.filter(e => e.date === t));
   const spentDay = sum(S.expenses.filter(e => e.date === t && !e.bill));
   const started = t >= S.start, ended = t > S.end;
@@ -711,7 +719,7 @@ function calc() {
   const foodSpent = sum(S.expenses.filter(e => e.cat === 'food'));
   const foodLeft = (S.food.budget || 0) - foodSpent;
   const mand = sum(S.expenses.filter(e => MAND.includes(e.cat)));
-  return {spentDay, oc, unpaid, reserved, free, t, fundsT, spent, remaining, spentToday, daysLeft, totalDays, passed, daily, leftToday, foodSpent, foodLeft, ended, started, mand};
+  return {pending, pendingNext, spentDay, oc, unpaid, reserved, free, t, fundsT, spent, remaining, spentToday, daysLeft, totalDays, passed, daily, leftToday, foodSpent, foodLeft, ended, started, mand};
 }
 // one person's own money: what they put in minus what they spent, minus their own planned payments
 function myCalc(c) {
@@ -719,14 +727,15 @@ function myCalc(c) {
   const p = S.people.find(x => x.id === pid);
   if (!p || S.people.length < 2) return null;
   const mine = x => x.personId === pid;
-  const funds = sum(S.funds.filter(mine)), spent = sum(S.expenses.filter(mine));
+  const funds = sum(fundsNow().filter(mine)), spent = sum(S.expenses.filter(mine));
+  const pending = sum(fundsLater().filter(mine));
   const left = funds - spent;
   const reserved = c.unpaid.filter(o => o.b.personId === pid).reduce((a, o) => a + o.val, 0);
   const free = left - reserved;
   const spentDay = sum(S.expenses.filter(e => mine(e) && e.date === c.t && !e.bill));
   const daily = (free + (c.started ? spentDay : 0)) / c.daysLeft;
   const leftToday = daily - (c.started ? spentDay : 0);
-  return {p, funds, spent, left, reserved, free, spentDay, daily, leftToday};
+  return {p, funds, pending, spent, left, reserved, free, spentDay, daily, leftToday};
 }
 function plural(n, a, b, c) { n = Math.abs(n); const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; }
 
@@ -832,8 +841,8 @@ function fundRow(f) {
   const p = person(f.personId);
   const orig = f.cur === 'UAH' ? `<small>${nf.format(f.amount)} ₴</small>` : '';
   return `<button class="row" data-fund="${esc(f.id)}">${dot('#1fae74', 'plus')}
-    <span class="m"><div>${esc(f.note || 'Пополнение')}</div><div>${esc(p.name)} · ${fmtD(f.date)}</div></span>
-    <span class="a pos">+${kr(f.val)}${orig}</span></button>`;
+    <span class="m"><div>${esc(f.note || 'Пополнение')}</div><div>${esc(p.name)} · ${got(f) ? fmtD(f.date) : '<span class="soon">поступит ' + esc(whenTxt(f.date)) + '</span>'}</div></span>
+    <span class="a ${got(f) ? 'pos' : 'later'}">+${kr(f.val)}${orig}</span></button>`;
 }
 function when(d, t) {
   const dd = diff(t, d);
@@ -847,8 +856,8 @@ function planRow(o, t) {
 }
 function peopleStats() {
   return S.people.map(p => {
-    const f = sum(S.funds.filter(x => x.personId === p.id)), e = sum(S.expenses.filter(x => x.personId === p.id));
-    return {p, f, e, left: f - e};
+    const f = sum(fundsNow().filter(x => x.personId === p.id)), e = sum(S.expenses.filter(x => x.personId === p.id));
+    return {p, f, e, left: f - e, pending: sum(fundsLater().filter(x => x.personId === p.id))};
   });
 }
 function peopleCard() {
@@ -884,6 +893,7 @@ function renderHome(c) {
       <div class="lbl">${S.people.length > 1 ? 'Общий баланс · вместе' : 'Баланс'}</div>
       <div class="bn num">${nf.format(Math.round(c.remaining))}<small>kr</small></div>
       ${c.reserved ? `<div class="res">${icon('cal')}${kr(c.reserved)} отложено на платежи · свободно ${kr(c.free)}</div>` : ''}
+      ${c.pending ? `<div class="res">${icon('plus')}ожидается +${kr(c.pending)} · ${esc(whenTxt(c.pendingNext))}</div>` : ''}
       <div class="today">
         <div class="rw">${ring(usedPct, usedPct > 1 ? '#ffb27a' : '#fff', 'rgba(255,255,255,.22)')}<div>${Math.min(999, Math.round(usedPct*100))}%</div></div>
         <div><div class="tl">${S.people.length > 1 ? (c.started ? 'Вместе можно сегодня' : 'Вместе в день') : (c.started ? 'Можно потратить сегодня' : 'Будет в день')}</div>
@@ -900,7 +910,7 @@ function renderHome(c) {
         <div><span>${c.started ? 'Мне можно сегодня' : 'Мне в день'}</span><b class="num ${(c.started ? me.leftToday : me.daily) < 0 ? 'neg' : ''}">${kr(c.started ? me.leftToday : me.daily)}</b></div>
         <div><span>Мой лимит в день</span><b class="num ${me.daily < 0 ? 'neg' : ''}">${kr(me.daily)}</b></div>
       </div>
-      <div class="msub">внёс(ла) ${kr(me.funds)} · потратил(а) ${kr(me.spent)}${me.reserved ? ' · на мои платежи ' + kr(me.reserved) : ''}</div>
+      <div class="msub">внёс(ла) ${kr(me.funds)} · потратил(а) ${kr(me.spent)}${me.reserved ? ' · на мои платежи ' + kr(me.reserved) : ''}${me.pending ? ' · ожидается +' + kr(me.pending) : ''}</div>
     </div>` : ''}
     <div class="tiles">
       <div class="tile"><div class="ic" style="background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue2)">${icon('wallet')}</div><div class="t">Сегодня потрачено</div><div class="v">${kr(c.spentToday)}</div></div>
@@ -1365,7 +1375,7 @@ function drawEntry(item) {
   const upd = () => {
     const v = num($('fAmount').value);
     $('fHint').textContent = f.cur === 'UAH' && v > 0 ? '≈ ' + kr(v * S.rate) + ' по курсу 1 ₴ = ' + rateTxt() + ' kr' : '';
-    $('fPlan').textContent = isExp && $('fDate').value > today() ? 'Дата в будущем — трата запланирована и уже вычтена из остатка.' : '';
+    $('fPlan').textContent = $('fDate').value > today() ? (isExp ? 'Дата в будущем — трата запланирована и уже вычтена из остатка.' : 'Дата в будущем — деньги появятся на балансе только в этот день.') : '';
   };
   $('fAmount').addEventListener('input', upd); $('fDate').addEventListener('change', upd); upd();
   if (!f.id) setTimeout(() => $('fAmount')?.focus(), 280);
@@ -1392,7 +1402,7 @@ function drawEntry(item) {
     if (i >= 0) S[arr][i] = rec; else S[arr].push(rec);
     if (f.kind === 'exp') S.food.defaultPerson = f.personId;
     save(); closeSheet(); renderAll();
-    toast(f.kind === 'exp' ? 'Списано ' + kr(rec.val) : 'Пополнено на ' + kr(rec.val));
+    toast(f.kind === 'exp' ? 'Списано ' + kr(rec.val) : (rec.date > today() ? 'Поступит ' + whenTxt(rec.date) + ': +' + kr(rec.val) : 'Пополнено на ' + kr(rec.val)));
   });
 }
 
@@ -1477,7 +1487,7 @@ function periodSheet() {
   $('newPeriod').onclick = () => confirmSheet('Начать новый период?', 'Остатки перенесутся, история трат и пополнений очистится. Список продуктов останется.', 'Начать', () => {
     snap();
     const t = today(), len = diff(S.start, S.end);
-    S.funds = peopleStats().filter(r => Math.round(r.left) !== 0).map(r => ({id: uid(), personId: r.p.id, amount: Math.round(r.left), cur: 'NOK', val: Math.round(r.left), cat: null, note: 'Остаток с прошлого периода', date: t}));
+    S.funds = [...peopleStats().filter(r => Math.round(r.left) !== 0).map(r => ({id: uid(), personId: r.p.id, amount: Math.round(r.left), cur: 'NOK', val: Math.round(r.left), cat: null, note: 'Остаток с прошлого периода', date: t})), ...fundsLater()];
     S.expenses = []; S.start = t; S.end = addDays(t, Math.max(len, 1)); S.demo = false;
     save(); renderAll(); toast('Новый период начат', true);
   });

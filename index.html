@@ -215,11 +215,103 @@ body.busy nav .fab,body.busy #periodBtn,body.busy .ppl,body.setup nav,body.setup
 .urow{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
 .urow small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 .uacts{display:flex;flex-wrap:wrap;gap:8px}.uacts button{width:auto;min-height:40px;padding:0 14px;font-size:14px}
+/* ---- polish ---- */
+:root{--hair:light-dark(rgba(15,17,21,.07),rgba(255,255,255,.07))}
+body{background:radial-gradient(140% 60% at 50% -18%,light-dark(rgba(43,75,255,.17),rgba(70,90,255,.26)),transparent 58%) no-repeat,var(--bg)}
+header h1{font-size:20px}
+@media(max-width:420px){header h1{font-size:17px}}
+header .hi{font-size:13px}
+.card,.tile{border:1px solid var(--hair)}
+.card{border-radius:26px;padding:20px 18px;margin-top:14px}
+.tile{border-radius:22px;padding:14px 12px}
+.tiles{gap:10px;margin-top:14px}
+.hero{background:linear-gradient(140deg,#4d6bff 0%,#2b4bff 46%,#5636ef 100%);border-radius:30px;padding:24px 20px 20px;box-shadow:0 24px 44px -24px rgba(43,75,255,.9)}
+.hero.purple{background:linear-gradient(140deg,#9466ff 0%,#6741d9 52%,#4a2ab4 100%);box-shadow:0 24px 44px -24px rgba(103,65,217,.9)}
+.hero.green{background:linear-gradient(140deg,#35d896 0%,#1fae74 50%,#11875a 100%);box-shadow:0 24px 44px -24px rgba(31,174,116,.85)}
+.hero::before{background:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,255,255,0) 70%);width:300px;height:300px;right:-110px;top:-150px}
+.hero::after{background:radial-gradient(circle,rgba(255,255,255,.14),rgba(255,255,255,0) 70%)}
+.today{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.16);border-radius:22px}
+.hbtn button,.hbtn a{min-height:54px;border-radius:18px}
+.ch{align-items:center}
+.ch h2{font-size:16px;white-space:nowrap;flex:none}
+.ch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .row{padding:11px 0}
+.card .row+.row{border-top:1px solid var(--hair)}
+.dot{border-radius:15px}
+.chips button{border:1px solid var(--hair)}
+nav{border:1px solid var(--hair);box-shadow:0 14px 40px rgba(0,0,0,.22)}
+nav button[data-tab] svg{width:52px;height:30px;padding:3px 14px;border-radius:15px;transition:background .2s}
+nav button[aria-current=page] svg{background:color-mix(in srgb,var(--blue2) 16%,transparent)}
+nav .fab{background:linear-gradient(140deg,#4d6bff,#2b4bff 55%,#5636ef)}
+.btn{background:linear-gradient(140deg,#4766ff,#2b4bff 60%,#4a3af0)}
+.btn,.btn2,.hbtn button,.hbtn a,.chips button,nav .fab,.st,.pay{transition:transform .12s ease}
+.btn:active,.btn2:active,.hbtn button:active,.hbtn a:active,.chips button:active,nav .fab:active,.st:active,.pay:active{transform:scale(.97)}
+.scrim{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.sheet{border-radius:30px 30px 0 0;border-top:1px solid var(--hair)}
+.sync{margin:-4px 6px 10px}
+main>section:not([hidden]){animation:rise .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+/* ---- login gate ---- */
+body.gated .app,body.gated nav{display:none}
+.gate{position:fixed;inset:0;z-index:30;overflow:auto;background:#080a16;color:#fff;color-scheme:dark}
+.gbg{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.gbg i{position:absolute;border-radius:50%;filter:blur(70px)}
+.gbg i:nth-child(1){width:420px;height:420px;background:#2b4bff;opacity:.8;left:-160px;top:-140px;animation:fl 14s ease-in-out infinite alternate}
+.gbg i:nth-child(2){width:340px;height:340px;background:#7a3cf5;opacity:.7;right:-150px;top:24%;animation:fl 18s ease-in-out infinite alternate-reverse}
+.gbg i:nth-child(3){width:320px;height:320px;background:#ff7a1a;opacity:.35;left:5%;bottom:-180px;animation:fl 16s ease-in-out infinite alternate}
+@keyframes fl{to{transform:translate(50px,40px) scale(1.12)}}
+.gin{position:relative;margin:0 auto;max-width:430px;min-height:100dvh;padding:calc(44px + env(safe-area-inset-top)) 24px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.logo{width:62px;height:62px;border-radius:20px;background:linear-gradient(140deg,#ffffff,#d6ddff);color:#2b4bff;display:grid;place-items:center;box-shadow:0 14px 34px rgba(43,75,255,.55)}
+.logo svg{width:32px;height:32px}
+.gate h1{font-size:36px;line-height:1.05;margin:24px 0 12px}
+.gsub{margin:0;color:rgba(255,255,255,.7);font-size:16px;max-width:330px}
+.gart{position:relative;height:210px;margin:30px 0 6px}
+.gc{position:absolute;border-radius:24px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 24px 50px rgba(0,0,0,.3);padding:16px}
+.gc1{left:0;top:18px;width:56%;transform:rotate(-6deg);animation:bob 6s ease-in-out infinite}
+.gc2{right:0;top:0;width:48%;transform:rotate(5deg);animation:bob 7s ease-in-out infinite reverse}
+.gc3{left:22%;bottom:0;transform:rotate(-2deg);display:flex;gap:8px;padding:10px 12px;border-radius:18px;animation:bob 8s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -8px}}
+.gc svg{display:block}
+.sk{height:9px;border-radius:6px;background:rgba(255,255,255,.22);margin-top:10px}
+.gbars{display:flex;align-items:flex-end;gap:6px;height:82px}
+.gbars i{flex:1;border-radius:6px 6px 3px 3px;background:linear-gradient(#8fa2ff,#4d6bff)}
+.gbars i:nth-child(3n){background:linear-gradient(#ffb27a,#ff7a1a)}
+.gc3 b{width:34px;height:34px;border-radius:12px;display:grid;place-items:center}
+.gc3 svg{width:18px;height:18px;color:#fff}
+.gbox{margin-top:auto;padding-top:26px}
+.tgb{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;border-radius:20px;background:linear-gradient(140deg,#37b7f5,#2aa1e6);color:#fff;font-weight:700;font-size:17px;text-decoration:none;box-shadow:0 16px 34px -12px rgba(42,171,238,.85);transition:transform .12s ease;width:100%}
+.tgb:active{transform:scale(.97)}
+.tgb svg{width:24px;height:24px}
+.tgb[aria-disabled=true]{opacity:.55;pointer-events:none}
+.steps{list-style:none;counter-reset:s;padding:0;margin:20px 0 0;display:grid;gap:12px}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:center;font-size:14px;color:rgba(255,255,255,.75)}
+.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);font-weight:700;font-size:13px;color:#fff}
+.steps b{color:#fff}
+.gwait{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:18px;font-size:14px;font-weight:600;color:rgba(255,255,255,.88)}
+.gerr{margin:0 0 14px;padding:12px 14px;border-radius:16px;background:rgba(255,107,94,.16);color:#ffc2bb;font-size:14px}
+.spin{width:18px;height:18px;flex:none;border-radius:50%;border:2.5px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.gbtn2{display:block;width:100%;margin-top:12px;min-height:50px;border-radius:16px;background:rgba(255,255,255,.1);color:#fff;font-weight:600}
+.gfoot{margin-top:18px;text-align:center;font-size:12px;color:rgba(255,255,255,.42)}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){.sheet{transition:none}}
+@media (prefers-reduced-motion:reduce){.sheet{transition:none}main>section:not([hidden]),.gbg i,.gc{animation:none!important}}
 </style>
 </head>
-<body>
+<body class="gated">
+<div class="gate" id="gate">
+  <div class="gbg"><i></i><i></i><i></i></div>
+  <div class="gin">
+    <div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 8h-5a4 4 0 0 0 0 8h5z"/><circle cx="16" cy="12" r="1"/></svg></div>
+    <h1>Наш бюджет</h1>
+    <p class="gsub">Общий бюджет на двоих: сколько можно тратить сегодня, платежи и продукты — в одном месте.</p>
+    <div class="gart" aria-hidden="true">
+      <div class="gc gc1"><svg viewBox="0 0 80 80" width="70" height="70"><circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="10"/><circle cx="40" cy="40" r="32" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="140 201" transform="rotate(-90 40 40)"/></svg><div class="sk" style="width:80%"></div><div class="sk" style="width:55%"></div></div>
+      <div class="gc gc2"><div class="gbars"><i style="height:40%"></i><i style="height:70%"></i><i style="height:52%"></i><i style="height:88%"></i><i style="height:34%"></i><i style="height:62%"></i></div></div>
+      <div class="gc gc3"><b style="background:#1fae74"><svg class="i" viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/></svg></b><b style="background:#6741d9"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></b><b style="background:#ff7a1a"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6"/></svg></b></div>
+    </div>
+    <div class="gbox" id="gateBox"><div class="gwait"><span class="spin"></span>Загрузка…</div></div>
+  </div>
+</div>
 <div class="app">
   <header>
     <div><div class="hi" id="hello">Привет</div><h1>Наш бюджет</h1></div>
@@ -309,7 +401,7 @@ function demo() {
   const phone = uid();
   return {
     v: 2, demo: true, start, end: diff(t, end) >= 7 ? end : addDays(t, 21), rate,
-    people: [{id: a, name: 'Я', color: PCOL[0]}, {id: b, name: 'Ростик', color: PCOL[1]}],
+    people: [{id: a, name: 'Орест', color: PCOL[0]}, {id: b, name: 'Ростик', color: PCOL[1]}],
     funds: [mk(a, 19000, 'NOK', null, 'Зарплата', start), mk(b, 30000, 'UAH', null, 'Перевод', start)],
     expenses: [
       mk(a, 486, 'NOK', 'food', 'Rema 1000', D(0)), mk(a, 1150, 'NOK', 'util', 'Электричество', D(0)),
@@ -340,7 +432,7 @@ function blank() {
   const end = ds(new Date(d.getFullYear(), d.getMonth()+1, 0));
   const a = uid();
   return {v: 2, demo: false, start: t, end: diff(t, end) >= 7 ? end : addDays(t, 30), rate: S ? S.rate : 0.25,
-    people: S && S.people.length ? S.people : [{id: a, name: 'Я', color: PCOL[0]}], funds: [], expenses: [], food: {budget: 0, defaultPerson: S && S.people.length ? S.people[0].id : a},
+    people: S && S.people.length ? S.people : [{id: a, name: 'Орест', color: PCOL[0]}], funds: [], expenses: [], food: {budget: 0, defaultPerson: S && S.people.length ? S.people[0].id : a},
     bills: S && !S.demo ? S.bills || [] : [],
     staples: S ? S.staples.map(x => ({...x, need: false, cart: false})) : []};
 }
@@ -354,7 +446,7 @@ function clean(d) {
   d.rate = n(d.rate) || 0.25;
   d.people = (Array.isArray(d.people) ? d.people : []).filter(p => p && p.id).map((p, i) => ({at: n(p.at) || i + 1, id: sid(p.id), name: String(p.name || 'Без имени').slice(0, 40), color: isCol(p.color) ? p.color : PCOL[i % PCOL.length]}));
   d.people.sort((a, b) => a.at - b.at);
-  if (!d.people.length) d.people = [{at: 1, id: uid(), name: 'Я', color: PCOL[0]}];
+  if (!d.people.length) d.people = [{at: 1, id: uid(), name: 'Орест', color: PCOL[0]}];
   const pid = id => d.people.some(p => p.id === id) ? id : d.people[0].id;
   const rec = (x, isExp) => ({id: sid(x.id), personId: pid(x.personId), amount: n(x.amount), cur: x.cur === 'UAH' ? 'UAH' : 'NOK', val: x.cur === 'UAH' ? n(x.amount) * d.rate : n(x.amount),
     cat: isExp ? (CAT[x.cat] ? x.cat : 'other') : null, note: String(x.note || '').slice(0, 80), date: isDate(x.date) ? x.date : t, at: n(x.at), ...(x.bill ? {bill: String(x.bill)} : {})});
@@ -703,7 +795,8 @@ function peopleCard() {
 // ---------- views ----------
 function header(c) {
   const h = new Date().getHours();
-  $('hello').textContent = h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
+  const nm = sh.me && sh.me.name ? ', ' + String(sh.me.name).split(' ')[0] : '';
+  $('hello').textContent = (h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер') + nm;
   $('pRange').textContent = fmtD(S.start) + ' — ' + fmtD(S.end);
   $('pplBtn').innerHTML = S.people.slice(0, 3).map(p => `<i style="background:${p.color}">${esc((p.name[0] || '?').toUpperCase())}</i>`).join('');
   $('pLeft').textContent = c.ended ? 'период закончился' : !c.started ? 'начнётся ' + fmtD(S.start) : 'ещё ' + c.daysLeft + ' ' + plural(c.daysLeft, 'день','дня','дней');
@@ -784,7 +877,7 @@ function renderFood(c) {
   const recent = S.expenses.filter(e => e.cat === 'food').sort(byNew).slice(0, 6);
   const sorted = [...S.staples].sort((a, b) => (b.need - a.need) || a.name.localeCompare(b.name, 'ru'));
   $('v-food').innerHTML = `
-    <div class="hero" style="background:var(--green)">
+    <div class="hero green">
       <div class="lbl">На еду можно в день</div>
       <div class="bn num">${nf.format(Math.round(foodDaily))}<small>kr</small></div>
       <div class="today">
@@ -819,7 +912,7 @@ function renderPlan(c) {
   const monthly = S.bills.filter(b => b.repeat !== 'once').reduce((s, b) => s + billVal(b), 0);
   const tpl = [...S.bills].sort((a, b) => (a.repeat === 'once') - (b.repeat === 'once') || (a.day || 0) - (b.day || 0));
   $('v-plan').innerHTML = `
-    <div class="hero" style="background:#6741d9">
+    <div class="hero purple">
       <div class="lbl">Отложено на платежи до ${fmtD(S.end)}</div>
       <div class="bn num">${nf.format(Math.round(c.reserved))}<small>kr</small></div>
       <div class="today">
@@ -1022,17 +1115,19 @@ async function boot() {
     try { sh.me = await api('me'); try { localStorage.setItem('budget.meinfo', JSON.stringify(sh.me)); } catch (e) {} if (tab === 'people') refresh(); } catch (e) {}
   }, 30000);
 }
-function loginCard() {
-  const btn = lg.link ? `<a id="tgLogin" href="${esc(lg.link)}" target="_blank" rel="noopener">${lg.clicked ? 'Открыть Telegram ещё раз' : 'Войти через Telegram'}</a>`
-    : lg.err ? '<button id="tgRetry">Попробовать снова</button>' : '<button disabled>Готовлю вход…</button>';
-  return `<div class="hero"><div class="lbl">Наш бюджет</div><div class="bn num" style="font-size:28px;margin-bottom:10px">Вход через Telegram</div>
-    <p style="margin:0 0 16px;opacity:.92">${lg.err ? esc(lg.err) : lg.clicked ? 'В Telegram нажмите «Запустить» (Start) у бота и вернитесь сюда — приложение откроется само.' : 'Без паролей и кодов: бот подтвердит, кто вы. Первый вошедший становится администратором.'}</p>
-    <div class="hbtn" style="grid-template-columns:1fr">${btn}</div></div>`;
-}
-function waitCard() {
-  return `<div class="hero"><div class="lbl">Наш бюджет</div><div class="bn num" style="font-size:28px;margin-bottom:10px">Ждём администратора</div>
-    <p style="margin:0 0 16px;opacity:.92">Вы вошли как ${esc((sh.me && sh.me.name) || '')}. Администратор получил запрос в Telegram — как только он вас пустит, бюджет откроется сам.</p>
-    <div class="hbtn" style="grid-template-columns:1fr"><button id="logout" style="background:rgba(255,255,255,.16);color:#fff">Выйти</button></div></div>`;
+const TG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.6 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6.1 13.6 1.2 12c-1.1-.3-1.1-1.1.2-1.6L20.5 3c.9-.3 1.7.2 1.4 1.6z"/></svg>';
+function gateBox() {
+  if (sh.waiting) return `<div class="gwait" style="margin:0 0 16px"><span class="spin"></span>Ждём, пока администратор вас пустит</div>
+    <p class="gsub" style="text-align:center;margin:0 auto">Вы вошли как <b style="color:#fff">${esc((sh.me && sh.me.name) || '')}</b>. Администратору пришёл запрос в Telegram — как только он подтвердит, бюджет откроется сам.</p>
+    <button class="gbtn2" id="gateOut">Выйти</button>`;
+  if (!sh.needLogin) return '<div class="gwait"><span class="spin"></span>Открываю бюджет…</div>';
+  const bot = (/t\.me\/([A-Za-z0-9_]+)/.exec(lg.link || '') || [])[1];
+  if (lg.err) return `<p class="gerr">${esc(lg.err)}</p><button class="tgb" id="tgRetry">Попробовать снова</button>`;
+  return `${lg.link ? `<a class="tgb" id="tgLogin" href="${esc(lg.link)}" target="_blank" rel="noopener">${TG_ICON}${lg.clicked ? 'Открыть Telegram ещё раз' : 'Войти через Telegram'}</a>`
+      : `<span class="tgb" aria-disabled="true"><span class="spin"></span>Готовлю вход…</span>`}
+    ${lg.clicked ? '<div class="gwait"><span class="spin"></span>Ждём подтверждения из Telegram…</div>' : ''}
+    <ol class="steps"><li><span>Откроется бот${bot ? ' <b>@' + esc(bot) + '</b>' : ''}</span></li><li><span>Нажмите в нём «Запустить»</span></li><li><span>Вернитесь сюда — бюджет откроется сам</span></li></ol>
+    <div class="gfoot">Без паролей и регистрации</div>`;
 }
 function accessCard() {
   const me = sh.me || {}, RT = {admin: 'администратор', member: 'участник', pending: 'ждёт доступа', blocked: 'доступ закрыт'};
@@ -1058,13 +1153,10 @@ function setupCard() {
 }
 function renderAll() {
   document.body.classList.toggle('busy', sh.connecting || (sh.on && !sh.loaded));
-  if (sh.needLogin || sh.waiting) {
-    document.body.classList.add('setup'); document.body.classList.remove('busy'); tab = 'home'; header(calc());
-    $('v-home').innerHTML = sh.waiting ? waitCard() : loginCard();
-    for (const x of ['exp','plan','food','people']) { $('v-' + x).hidden = true; $('v-' + x).innerHTML = ''; }
-    $('v-home').hidden = false;
-    return;
-  }
+  const gated = sh.kind === 'tg' && (sh.needLogin || sh.waiting || !sh.on);
+  document.body.classList.toggle('gated', gated);
+  $('gate').hidden = !gated;
+  if (gated) { $('gateBox').innerHTML = gateBox(); return; }
   const empty = sh.on && !S.people.length;
   document.body.classList.toggle('setup', empty);
   if (empty) {
@@ -1329,7 +1421,7 @@ document.querySelector('main').addEventListener('click', ev => {
     return;
   }
   if (t.id === 'setupMove' && sh.localCopy) { S = clean(plain(sh.localCopy)); S.demo = false; save(); renderAll(); toast('Данные перенесены в общий бюджет'); return; }
-  if (t.id === 'setupNew') { const a = uid(), b = uid(); S = {...emptyState(), people: [{at: 1, id: a, name: 'Я', color: PCOL[0]}, {at: 2, id: b, name: 'Ростик', color: PCOL[1]}], food: {budget: 0, defaultPerson: a}}; save(); renderAll(); periodSheet(); return; }
+  if (t.id === 'setupNew') { const a = uid(), b = uid(); S = {...emptyState(), people: [{at: 1, id: a, name: 'Орест', color: PCOL[0]}, {at: 2, id: b, name: 'Ростик', color: PCOL[1]}], food: {budget: 0, defaultPerson: a}}; save(); renderAll(); periodSheet(); return; }
   if (t.id === 'startFresh') { S = blank(); save(); renderAll(); periodSheet(); return; }
   if (t.dataset.go) { go(t.dataset.go); return; }
   if (t.dataset.pay) { payBill(t.dataset.pay); return; }
@@ -1369,13 +1461,19 @@ document.querySelector('main').addEventListener('submit', ev => {
     save(); renderAll();
   }
 });
-document.querySelector('main').addEventListener('click', ev => {
-  if (ev.target.closest('#tgLogin')) { lg.clicked = true; setTimeout(renderAll, 400); }
+$('gate').addEventListener('click', ev => {
+  if (ev.target.closest('#tgLogin')) { lg.clicked = true; setTimeout(renderAll, 400); return; }
+  if (ev.target.closest('#tgRetry')) { lg.err = ''; renderAll(); prepLogin(); return; }
+  if (ev.target.closest('#gateOut')) {
+    (async () => { try { await api('logout'); } catch (e) {} try { ['budget.token', 'budget.shared', 'budget.meinfo', 'budget.nonce'].forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); })();
+  }
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeSheet(); });
 let lastDay = today();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastDay) { lastDay = today(); refresh(); } });
 
+const TG_MODE = !(window.claude && typeof window.claude.use === 'function') && !!SUPA.url && !!(window.crypto && crypto.subtle) && /^https?:$/.test(location.protocol);
+if (TG_MODE) sh.kind = 'tg';
 renderAll();
 if (window.claude && typeof window.claude.use === 'function') {
   sh.connecting = true; renderAll(); syncStatus();

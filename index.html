@@ -211,6 +211,10 @@ textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border
 .sync.warn{color:var(--bad)}.sync.warn::before{background:var(--bad)}
 body.busy main{opacity:.65;pointer-events:none}
 body.busy nav .fab,body.busy #periodBtn,body.busy .ppl,body.setup nav,body.setup #periodBtn,body.setup .ppl{pointer-events:none;opacity:.5}
+.hbtn a{border-radius:16px;min-height:52px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:var(--blue);text-decoration:none}
+.urow{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.urow small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.uacts{display:flex;flex-wrap:wrap;gap:8px}.uacts button{width:auto;min-height:40px;padding:0 14px;font-size:14px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.sheet{transition:none}}
 </style>
@@ -382,7 +386,7 @@ try { S = clean(S); } catch (e) { S = demo(); }
 let storageOk = true;
 // ---------- shared database ----------
 const COLS = ['people', 'funds', 'expenses', 'bills', 'staples'];
-const sh = {kind: '', key: '', needKey: false, snap: {}, snapSet: undefined, on: false, connecting: false, db: null, loaded: false, slow: false, dead: false, hasSettings: false, remote: null, ready: {}, jobs: [], inflight: new Set(), running: 0, timer: 0, localCopy: null, pendingRender: false, errT: 0};
+const sh = {kind: '', token: '', me: null, needLogin: false, waiting: false, snap: {}, snapSet: undefined, on: false, connecting: false, db: null, loaded: false, slow: false, dead: false, hasSettings: false, remote: null, ready: {}, jobs: [], inflight: new Set(), running: 0, timer: 0, localCopy: null, pendingRender: false, errT: 0};
 const stable = o => JSON.stringify(o, Object.keys(o).sort());
 const plain = o => JSON.parse(JSON.stringify(o || {}));
 const settingsOf = x => ({start: x.start, end: x.end, rate: x.rate, foodBudget: (x.food && x.food.budget) || 0});
@@ -422,6 +426,8 @@ function pump() {
   syncStatus();
 }
 function writeErr(code) {
+  if (code === 'auth') return;
+  if (sh.kind === 'tg' && code === 'invalid_argument') { resync(); if (Date.now() - sh.errT > 3000) { sh.errT = Date.now(); toast('Это может менять только администратор'); } return; }
   if (code === 'invalid_argument' || code === 'quota_exceeded') resync();
   if (Date.now() - sh.errT < 3000) return;
   sh.errT = Date.now();
@@ -799,7 +805,7 @@ function renderFood(c) {
     <div class="card"><div class="ch"><h2>Постоянные продукты</h2><span>${stEdit ? 'нажмите, чтобы изменить' : 'нажмите, если закончилось'}</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px"><span class="tag"><b style="background:var(--green)"></b>есть ${S.staples.length - need.length}</span><span class="tag"><b style="background:var(--acc)"></b>нужно купить ${need.length}</span></div>
       ${S.staples.length ? `<div class="sg">${sorted.map(i => `<button class="st ${i.need ? 'need' : ''}" data-st="${esc(i.id)}"><span class="m">${esc(i.name)}<small>${stEdit ? 'изменить' : i.need ? 'купить' : 'есть'}${i.price ? ' · ' + kr(i.price) : ''}</small></span><span class="s">${icon(stEdit ? 'other' : i.need ? 'food' : 'check')}</span></button>`).join('')}</div>` : '<div class="empty">Добавьте продукты, которые покупаете постоянно</div>'}
-      <form class="addline" id="stForm"><input id="stName" placeholder="Продукт" autocomplete="off"><input id="stPrice" inputmode="decimal" placeholder="≈ kr"><button class="btn" aria-label="Добавить продукт">+</button></form>
+      ${isAdmin() ? '' : '<!--'}<form class="addline" id="stForm"><input id="stName" placeholder="Продукт" autocomplete="off"><input id="stPrice" inputmode="decimal" placeholder="≈ kr"><button class="btn" aria-label="Добавить продукт">+</button></form>${isAdmin() ? '' : '-->'}
       <div class="sgh"><button class="btn2" id="allNeed">Всё на закупку</button><button class="btn2" id="stEditBtn">${stEdit ? 'Готово' : 'Редактировать'}</button></div>
     </div>
 
@@ -820,7 +826,7 @@ function renderPlan(c) {
         <div class="rw">${ring(tot ? paidSum / tot : 0, '#fff', 'rgba(255,255,255,.25)')}<div>${tot ? Math.round(paidSum / tot * 100) : 0}%</div></div>
         <div><div class="tl">Оплачено ${pd.length} из ${c.oc.length}</div><div class="tv num">${kr(paidSum)}</div><div class="ts">свободно после платежей ${kr(c.free)}</div></div>
       </div>
-      <div class="hbtn" style="grid-template-columns:1fr"><button id="addBill">${icon('plus')}Добавить платёж</button></div>
+      ${isAdmin() ? `<div class="hbtn" style="grid-template-columns:1fr"><button id="addBill">${icon('plus')}Добавить платёж</button></div>` : ''}
     </div>
     ${over.length ? `<div class="card"><div class="ch"><h2 class="neg">Просрочено</h2><span>${kr(over.reduce((s, o) => s + o.val, 0))}</span></div>${over.map(o => planRow(o, c.t)).join('')}</div>` : ''}
     <div class="card"><div class="ch"><h2>Предстоящие</h2><span>${next.length ? kr(next.reduce((s, o) => s + o.val, 0)) : ''}</span></div>
@@ -832,6 +838,7 @@ function renderPlan(c) {
     </div>`;
 }
 function billSheet(id) {
+  if (adminOnly()) return;
   const b = id ? S.bills.find(x => x.id === id) : null;
   const st = {cur: b?.cur || 'NOK', cat: b?.cat || 'home', personId: b?.personId || S.people[0].id, repeat: b?.repeat || 'month'};
   openSheet(`<h3>${b ? 'Платёж' : 'Новый платёж'}</h3><form id="billF">
@@ -871,37 +878,49 @@ function billSheet(id) {
 function payBill(key) {
   const o = occs().find(x => x.key === key); if (!o) return;
   snap();
-  S.expenses.push({id: uid(), personId: o.b.personId, amount: o.b.amount, cur: o.b.cur, val: o.val, cat: o.b.cat, note: o.b.name, date: today(), at: Date.now(), bill: key});
+  S.expenses.push({id: uid(), personId: isAdmin() ? o.b.personId : myPid(), amount: o.b.amount, cur: o.b.cur, val: o.val, cat: o.b.cat, note: o.b.name, date: today(), at: Date.now(), bill: key});
   save(); renderAll(); toast('Оплачено: ' + o.b.name, true);
 }
 function renderPeople(c) {
   $('v-people').innerHTML = `
     ${peopleCard()}
-    <div class="card"><div class="ch"><h2>Участники</h2><span>нажмите, чтобы изменить</span></div>
+    <div class="card"><div class="ch"><h2>Участники</h2><span>${isAdmin() ? 'нажмите, чтобы изменить' : ''}</span></div>
     ${peopleStats().map(r => `<button class="row" data-person="${esc(r.p.id)}"><span class="dot" style="background:${r.p.color};color:#fff;font-weight:700">${esc((r.p.name[0] || '?').toUpperCase())}</span>
         <span class="m"><div>${esc(r.p.name)}</div><div>внёс(ла) ${kr(r.f)} · потратил(а) ${kr(r.e)}</div></span>
         <span class="a ${r.left < 0 ? 'neg' : ''}">${kr(r.left)}<small>осталось</small></span></button>`).join('')}
-    <form class="addline" id="personForm" style="grid-template-columns:minmax(0,1fr) 54px"><input id="personName" placeholder="Имя нового участника" autocomplete="off"><button class="btn" aria-label="Добавить участника">+</button></form></div>
+    ${isAdmin() ? '' : '<!--'}<form class="addline" id="personForm" style="grid-template-columns:minmax(0,1fr) 54px"><input id="personName" placeholder="Имя нового участника" autocomplete="off"><button class="btn" aria-label="Добавить участника">+</button></form>${isAdmin() ? '' : '-->'}</div>
     <div class="card"><div class="ch"><h2>Деньги</h2></div>
     <button class="btn" id="addFund">${icon('plus')}Пополнить баланс</button>
     <p class="note">Зарплата, перевод, остаток — в кронах или гривнах. Гривны пересчитываются по курсу из настроек периода: 1 ₴ = ${rateTxt()} kr.</p></div>
-    <div class="card"><div class="ch"><h2>Общий доступ</h2><span>${sh.on ? 'включён' : 'только это устройство'}</span></div>
-    ${sh.kind === 'supa' ? `<p class="note" style="margin:0 0 12px">Бюджет общий и хранится в базе. Отправьте Ростику эту ссылку — по ней он сразу попадёт сюда. Ссылка работает как пароль: кто её знает, видит и меняет бюджет, поэтому не публикуйте её.</p>
-    <input id="linkOut" readonly value="${esc(shareLink())}" style="font-size:13px;margin-bottom:10px">
-    <div class="acts"><button type="button" class="btn2" id="logout">Выйти</button><button type="button" class="btn" id="copyLink">Скопировать ссылку</button></div>` :
+    <div class="card"><div class="ch"><h2>Общий доступ</h2><span>${sh.kind === 'tg' ? 'вход через Telegram' : sh.on ? 'включён' : 'только это устройство'}</span></div>
+    ${sh.kind === 'tg' ? accessCard() :
     `<p class="note" style="margin:0">${sh.on ? 'Бюджет общий: изменения сразу видны всем, у кого есть доступ к странице. Чтобы подключить Ростика, откройте страницу на claude.ai, нажмите «Поделиться» и пригласите его с правом «Участник» или «Редактор» — тогда он сможет и смотреть, и добавлять траты. Ему нужен аккаунт Claude.' : 'Сейчас данные хранятся только в этом браузере. Общий бюджет работает, когда приложение открыто на claude.ai.'}</p>`}</div>`;
 }
 
-// ---------- Supabase backend (used outside claude.ai) ----------
-async function sha256hex(t) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+// ---------- Supabase backend with Telegram login (used outside claude.ai) ----------
+const FN = SUPA.url + '/functions/v1/budget';
+async function api(action, body = {}) {
+  let r;
+  try { r = await fetch(FN, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SUPA.key}, body: JSON.stringify({action, token: sh.token || undefined, ...body})}); }
+  catch (e) { throw {code: 'unavailable'}; }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 401) { authLost(); throw {code: 'auth'}; }
+  if (!r.ok) throw {code: r.status >= 500 || r.status === 429 ? 'unavailable' : 'invalid_argument', msg: j.error};
+  return j;
 }
-function supaDb(code) {
-  const H = {apikey: SUPA.key, 'Content-Type': 'application/json', 'x-budget-key': code};
-  const base = SUPA.url + '/rest/v1/budget_items';
+function authLost() {
+  if (!sh.token) return;
+  sh.token = '';
+  try { ['budget.token', 'budget.shared', 'budget.meinfo'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  location.reload();
+}
+const isAdmin = () => sh.kind !== 'tg' || !!(sh.me && sh.me.role === 'admin');
+const myPid = () => sh.me && sh.me.personId;
+const canEdit = rec => isAdmin() || !!(rec && rec.personId === myPid());
+const adminOnly = () => { if (isAdmin()) return false; toast('Это может менять только администратор'); return true; };
+function fnDb() {
   const mirror = new Map(), pending = new Map(), colL = new Map(), docL = new Map();
-  let since = 0, first = true, busy = false, lastFull = 0, started = false, space = null, emitT = 0;
+  let since = 0, first = true, busy = false, lastFull = 0, started = false, emitT = 0;
   const qCols = new Set(), qPaths = new Set();
   const cur = k => pending.has(k) ? pending.get(k) : mirror.get(k);
   const colSnap = c => {
@@ -925,9 +944,8 @@ function supaDb(code) {
   async function poll(full) {
     if (busy) return; busy = true;
     try {
-      const r = await fetch(base + '?select=col,id,data,deleted,seq&order=seq.asc&limit=10000&seq=gt.' + (full ? 0 : since), {headers: H, cache: 'no-store'});
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const rows = await r.json(), cols = new Set(), paths = new Set();
+      const j = await api('pull', {since: full ? 0 : since});
+      const rows = j.rows || [], cols = new Set(), paths = new Set();
       if (full) { for (const k of mirror.keys()) { cols.add(k.split('/')[0]); paths.add(k); } mirror.clear(); lastFull = Date.now(); }
       for (const x of rows) {
         const k = x.col + '/' + x.id;
@@ -947,11 +965,7 @@ function supaDb(code) {
     const i = k.indexOf('/'), col = k.slice(0, i), id = k.slice(i + 1);
     pending.set(k, data); emit([col], [k]);
     try {
-      if (!space) space = await sha256hex(code);
-      let r;
-      try { r = await fetch(base + '?on_conflict=space,col,id', {method: 'POST', headers: {...H, Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify({space, col, id, data, deleted: !data})}); }
-      catch (e) { throw {code: 'unavailable'}; }
-      if (!r.ok) throw {code: r.status >= 500 || r.status === 429 ? 'unavailable' : 'invalid_argument'};
+      await api('write', {col, id, data});
       if (data) mirror.set(k, data); else mirror.delete(k);
       setTimeout(() => poll(false), 300);
     } finally { if (pending.get(k) === data) pending.delete(k); emit([col], [k]); }
@@ -962,22 +976,80 @@ function supaDb(code) {
     doc: k => ({onSnapshot: fn => sub(docL, k, fn), set: d => write(k, plain(d)), delete: () => write(k, null)})
   };
 }
-const newCode = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(20)); return [...b].map(x => a[x % a.length]).join('').replace(/(.{5})(?=.)/g, '$1-'); };
-const normCode = v => String(v || '').trim().toLowerCase().replace(/\s+/g, '');
-const shareLink = () => location.origin + location.pathname + '#k=' + encodeURIComponent(sh.key);
-function connectSupa(k) {
-  let old = null; try { old = localStorage.getItem('budget.key'); } catch (e) {}
-  try { if (old !== k) localStorage.removeItem('budget.shared'); localStorage.setItem('budget.key', k); } catch (e) {}
-  sh.kind = 'supa'; sh.key = k; sh.needKey = false;
-  startShared(supaDb(k));
+// login through the bot: the page gets a one-time link, the bot confirms who pressed Start
+const lg = {nonce: '', link: '', err: '', clicked: false, busy: false, prep: false};
+async function prepLogin() {
+  if (lg.prep) return; lg.prep = true;
+  try {
+    const j = await api('login_start');
+    lg.nonce = j.nonce; lg.link = j.link; lg.err = ''; lg.clicked = false;
+    try { localStorage.setItem('budget.nonce', JSON.stringify({n: j.nonce, l: j.link, at: Date.now()})); } catch (e) {}
+  } catch (e) { lg.err = e.msg === 'no_bot' ? 'Бот для входа ещё не настроен.' : 'Нет связи с сервером. Проверьте интернет.'; }
+  lg.prep = false;
+  if (sh.needLogin) renderAll();
 }
-function keyCard() {
-  return `<div class="hero"><div class="lbl">Общий бюджет</div><div class="bn num" style="font-size:28px;margin-bottom:10px">Вход по коду</div>
-    <p style="margin:0 0 16px;opacity:.92">Без регистрации. Один из вас создаёт бюджет и отправляет второму ссылку — по ней он сразу попадает в тот же бюджет.</p>
-    <div class="hbtn" style="grid-template-columns:1fr"><button id="keyNew">Создать новый бюджет</button></div></div>
-    <div class="card"><div class="ch"><h2>Уже есть код?</h2></div>
-    <form id="keyForm"><div class="f"><label for="keyIn">Код или ссылка от брата</label><input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxx-xxxxx-xxxxx-xxxxx"></div>
-    <button class="btn">Подключиться</button></form></div>`;
+async function pollLogin() {
+  if (!lg.nonce || lg.busy || !sh.needLogin) return; lg.busy = true;
+  try {
+    const j = await api('login_poll', {nonce: lg.nonce});
+    if (j.token) {
+      try { localStorage.setItem('budget.token', j.token); ['budget.nonce', 'budget.shared', 'budget.meinfo'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      sh.token = j.token; sh.needLogin = false; lg.nonce = '';
+      boot();
+    } else if (j.expired) { lg.nonce = ''; prepLogin(); }
+  } catch (e) {} finally { lg.busy = false; }
+}
+setInterval(() => { if (sh.needLogin && lg.clicked && !document.hidden) pollLogin(); }, 2500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sh.needLogin) pollLogin(); });
+let meTimer = 0;
+async function boot() {
+  sh.kind = 'tg'; sh.needLogin = false;
+  if (!sh.on) { sh.connecting = true; renderAll(); syncStatus(); }
+  let me = null;
+  try { me = await api('me'); try { localStorage.setItem('budget.meinfo', JSON.stringify(me)); } catch (e) {} }
+  catch (e) {
+    if (e.code === 'auth') return;
+    try { me = JSON.parse(localStorage.getItem('budget.meinfo')); } catch (x) {}
+    if (!me) { setTimeout(boot, 5000); return; }
+  }
+  sh.me = me; sh.connecting = false;
+  if (me.role === 'pending') { sh.waiting = true; renderAll(); syncStatus(); setTimeout(boot, 5000); return; }
+  sh.waiting = false;
+  if (me.personId) { try { localStorage.setItem('budget.me', me.personId); } catch (e) {} }
+  if (!sh.on) startShared(fnDb()); else refresh();
+  if (!meTimer) meTimer = setInterval(async () => {
+    if (document.hidden) return;
+    try { sh.me = await api('me'); try { localStorage.setItem('budget.meinfo', JSON.stringify(sh.me)); } catch (e) {} if (tab === 'people') refresh(); } catch (e) {}
+  }, 30000);
+}
+function loginCard() {
+  const btn = lg.link ? `<a id="tgLogin" href="${esc(lg.link)}" target="_blank" rel="noopener">${lg.clicked ? 'Открыть Telegram ещё раз' : 'Войти через Telegram'}</a>`
+    : lg.err ? '<button id="tgRetry">Попробовать снова</button>' : '<button disabled>Готовлю вход…</button>';
+  return `<div class="hero"><div class="lbl">Наш бюджет</div><div class="bn num" style="font-size:28px;margin-bottom:10px">Вход через Telegram</div>
+    <p style="margin:0 0 16px;opacity:.92">${lg.err ? esc(lg.err) : lg.clicked ? 'В Telegram нажмите «Запустить» (Start) у бота и вернитесь сюда — приложение откроется само.' : 'Без паролей и кодов: бот подтвердит, кто вы. Первый вошедший становится администратором.'}</p>
+    <div class="hbtn" style="grid-template-columns:1fr">${btn}</div></div>`;
+}
+function waitCard() {
+  return `<div class="hero"><div class="lbl">Наш бюджет</div><div class="bn num" style="font-size:28px;margin-bottom:10px">Ждём администратора</div>
+    <p style="margin:0 0 16px;opacity:.92">Вы вошли как ${esc((sh.me && sh.me.name) || '')}. Администратор получил запрос в Telegram — как только он вас пустит, бюджет откроется сам.</p>
+    <div class="hbtn" style="grid-template-columns:1fr"><button id="logout" style="background:rgba(255,255,255,.16);color:#fff">Выйти</button></div></div>`;
+}
+function accessCard() {
+  const me = sh.me || {}, RT = {admin: 'администратор', member: 'участник', pending: 'ждёт доступа', blocked: 'доступ закрыт'};
+  let h = `<p class="note" style="margin:0 0 4px">Вы вошли через Telegram как <b>${esc(me.name || '')}</b> — ${RT[me.role] || ''}. ${me.role === 'admin' ? 'Вы можете менять всё: траты и пополнения любого участника, платежи, период и продукты.' : 'Вы можете добавлять и менять свои пополнения и траты и отмечать продукты. Остальное меняет администратор.'}</p>`;
+  if (me.role === 'admin') {
+    const users = (me.users || []).filter(u => u.tgId !== me.tgId);
+    const linked = new Set((me.users || []).filter(u => u.role !== 'blocked' && u.personId).map(u => u.personId));
+    const free = S.people.filter(p => !linked.has(p.id));
+    h += users.length ? users.map(u => {
+      const pn = u.personId && S.people.some(p => p.id === u.personId) ? ' · ' + esc(person(u.personId).name) : '';
+      const acts = u.role === 'pending' || u.role === 'blocked'
+        ? free.map(p => `<button class="btn2" data-approve="${u.tgId}" data-pid="${esc(p.id)}">Это ${esc(p.name)}</button>`).join('') + `<button class="btn" data-approve="${u.tgId}">Пустить как нового</button>`
+        : u.role === 'member' ? `<button class="btn2 danger" data-blockuser="${u.tgId}">Закрыть доступ</button>` : '';
+      return `<div class="urow"><div><b>${esc(u.name)}</b>${u.username ? ' @' + esc(u.username) : ''}<small>${RT[u.role] || ''}${pn}</small></div>${acts ? `<div class="uacts">${acts}</div>` : ''}</div>`;
+    }).join('') : '<p class="note">Пока никто, кроме вас, не входил. Отправьте Ростику ссылку на приложение: он войдёт через Telegram, а вы его пустите здесь или кнопкой в боте.</p>';
+  }
+  return h + '<div class="acts"><button type="button" class="btn2" id="copyApp" style="flex:1">Ссылка на приложение</button><button type="button" class="btn2" id="logout">Выйти</button></div>';
 }
 function setupCard() {
   return `<div class="hero"><div class="lbl">Общий бюджет</div><div class="bn num" style="font-size:28px;margin-bottom:10px">Пока пусто</div>
@@ -986,9 +1058,9 @@ function setupCard() {
 }
 function renderAll() {
   document.body.classList.toggle('busy', sh.connecting || (sh.on && !sh.loaded));
-  if (sh.needKey) {
-    document.body.classList.add('setup'); tab = 'home'; header(calc());
-    $('v-home').innerHTML = keyCard();
+  if (sh.needLogin || sh.waiting) {
+    document.body.classList.add('setup'); document.body.classList.remove('busy'); tab = 'home'; header(calc());
+    $('v-home').innerHTML = sh.waiting ? waitCard() : loginCard();
     for (const x of ['exp','plan','food','people']) { $('v-' + x).hidden = true; $('v-' + x).innerHTML = ''; }
     $('v-home').hidden = false;
     return;
@@ -998,7 +1070,7 @@ function renderAll() {
   if (empty) {
     tab = 'home';
     header(calc());
-    $('v-home').innerHTML = sh.loaded ? setupCard() : '<div class="card"><div class="empty">Загружаю общий бюджет…</div></div>';
+    $('v-home').innerHTML = sh.loaded && sh.kind !== 'tg' ? setupCard() : '<div class="card"><div class="empty">Загружаю общий бюджет…</div></div>';
     for (const x of ['exp','plan','food','people']) { $('v-' + x).hidden = true; $('v-' + x).innerHTML = ''; }
     $('v-home').hidden = false;
     return;
@@ -1027,11 +1099,13 @@ $('toastBtn').addEventListener('click', () => {
   $('toast').classList.remove('show');
 });
 const snap = () => { undoSnap = JSON.stringify(S); undoPending = true; };
-const whoChips = (sel) => S.people.length > 1 ? `<div class="f"><div class="l">Кто платит</div><div class="chips wrapchips" id="fWho">${S.people.map(p => `<button type="button" data-p="${esc(p.id)}" aria-pressed="${sel===p.id}">${esc(p.name)}</button>`).join('')}</div></div>` : '';
+const whoChips = (sel) => S.people.length > 1 && isAdmin() ? `<div class="f"><div class="l">Кто платит</div><div class="chips wrapchips" id="fWho">${S.people.map(p => `<button type="button" data-p="${esc(p.id)}" aria-pressed="${sel===p.id}">${esc(p.name)}</button>`).join('')}</div></div>` : '';
 
 let form = null;
 function entryForm(kind, item, preset) {
+  if (item && !canEdit(item)) { toast('Чужие записи может менять только администратор'); return; }
   form = {kind, bill: item?.bill, id: item?.id || null, cur: item?.cur || 'NOK', cat: item?.cat || preset?.cat || 'food', personId: item?.personId || S.food.defaultPerson || S.people[0].id};
+  if (!isAdmin() && myPid()) form.personId = myPid();
   drawEntry(item);
 }
 function drawEntry(item) {
@@ -1094,7 +1168,7 @@ function shopSheet() {
   const need = S.staples.filter(i => i.need), cart = need.filter(i => i.cart);
   const items = cart.length ? cart : need;
   const est = items.reduce((s, i) => s + (i.price || 0), 0);
-  let who = S.food.defaultPerson || S.people[0].id;
+  let who = (!isAdmin() && myPid()) || S.food.defaultPerson || S.people[0].id;
   openSheet(`<h3>Закупка продуктов</h3>
     <p class="note" style="margin-top:-6px">${items.length} ${plural(items.length,'продукт','продукта','продуктов')}: ${esc(items.map(i => i.name).join(', '))}. Они снова станут «есть».</p>
     <form id="shopF">
@@ -1118,6 +1192,7 @@ function shopSheet() {
   });
 }
 function stapleSheet(id) {
+  if (adminOnly()) return;
   const it = S.staples.find(x => x.id === id); if (!it) return;
   openSheet(`<h3>${esc(it.name)}</h3><form id="stF">
     <div class="f"><label for="eName">Название</label><input id="eName" value="${esc(it.name)}"></div>
@@ -1127,6 +1202,7 @@ function stapleSheet(id) {
   $('eDel').onclick = () => { snap(); S.staples = S.staples.filter(x => x.id !== id); save(); closeSheet(); renderAll(); toast('Продукт удалён', true); };
 }
 function foodBudgetSheet() {
+  if (adminOnly()) return;
   openSheet(`<h3>Бюджет на еду</h3><form id="fbF"><div class="f"><label for="fbV">Сколько выделить на продукты за период, kr</label><div class="amt"><input id="fbV" inputmode="decimal" value="${S.food.budget || ''}" placeholder="например, 6000"></div>
     <div class="hint">Это часть общего баланса. Траты с категорией «Еда и продукты» списываются отсюда.</div></div><button class="btn">Сохранить</button></form>`);
   setTimeout(() => $('fbV')?.focus(), 280);
@@ -1134,6 +1210,7 @@ function foodBudgetSheet() {
 }
 
 function periodSheet() {
+  if (adminOnly()) return;
   openSheet(`
     <h3>Период и настройки</h3>
     <form id="pForm">
@@ -1196,6 +1273,7 @@ function confirmSheet(title, text, ok, fn) {
   $('cYes').onclick = () => { closeSheet(); fn(); };
 }
 function personSheet(id) {
+  if (adminOnly()) return;
   const p = S.people.find(x => x.id === id); if (!p) return;
   const used = S.funds.some(x => x.personId === id) || S.expenses.some(x => x.personId === id);
   openSheet(`<h3>${esc(p.name)}</h3>
@@ -1224,14 +1302,32 @@ $('fab').addEventListener('click', () => tab === 'plan' ? billSheet() : entryFor
 $('periodBtn').addEventListener('click', periodSheet);
 document.querySelector('main').addEventListener('click', ev => {
   const t = ev.target.closest('button'); if (!t) return;
-  if (t.id === 'keyNew') { connectSupa(newCode()); return; }
-  if (t.id === 'copyLink') {
-    const done = () => toast('Ссылка скопирована — отправьте её Ростику');
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareLink()).then(done, () => { $('linkOut').select(); toast('Скопируйте ссылку из поля'); });
-    else { $('linkOut').select(); toast('Скопируйте ссылку из поля'); }
+  if (t.id === 'tgRetry') { lg.err = ''; renderAll(); prepLogin(); return; }
+  if (t.id === 'copyApp') {
+    const link = location.origin + location.pathname;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(() => toast('Ссылка скопирована'), () => toast(link));
+    else toast(link);
     return;
   }
-  if (t.id === 'logout') { confirmSheet('Выйти на этом телефоне?', 'Данные останутся в базе. Чтобы вернуться, откройте вашу ссылку ещё раз. Сначала скопируйте её, если не сохранили.', 'Выйти', () => { try { localStorage.removeItem('budget.key'); localStorage.removeItem('budget.shared'); } catch (e) {} location.reload(); }); return; }
+  if (t.dataset.approve) {
+    api('approve', {tgId: Number(t.dataset.approve), personId: t.dataset.pid || ''}).then(j => { sh.me = j; renderAll(); toast('Доступ открыт'); }, e => toast(e.msg || 'Не получилось — проверьте интернет'));
+    return;
+  }
+  if (t.dataset.blockuser) {
+    const u = ((sh.me && sh.me.users) || []).find(x => String(x.tgId) === t.dataset.blockuser);
+    confirmSheet('Закрыть доступ?', (u ? u.name : 'Этот человек') + ' больше не сможет открыть бюджет. Его траты останутся. Открыть доступ снова можно здесь же.', 'Закрыть', () => {
+      api('block', {tgId: Number(t.dataset.blockuser)}).then(j => { sh.me = j; renderAll(); toast('Доступ закрыт'); }, e => toast(e.msg || 'Не получилось'));
+    });
+    return;
+  }
+  if (t.id === 'logout') {
+    confirmSheet('Выйти на этом телефоне?', 'Данные останутся в базе. Чтобы вернуться, снова войдите через Telegram.', 'Выйти', async () => {
+      try { await api('logout'); } catch (e) {}
+      try { ['budget.token', 'budget.shared', 'budget.meinfo', 'budget.nonce'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      location.reload();
+    });
+    return;
+  }
   if (t.id === 'setupMove' && sh.localCopy) { S = clean(plain(sh.localCopy)); S.demo = false; save(); renderAll(); toast('Данные перенесены в общий бюджет'); return; }
   if (t.id === 'setupNew') { const a = uid(), b = uid(); S = {...emptyState(), people: [{at: 1, id: a, name: 'Я', color: PCOL[0]}, {at: 2, id: b, name: 'Ростик', color: PCOL[1]}], food: {budget: 0, defaultPerson: a}}; save(); renderAll(); periodSheet(); return; }
   if (t.id === 'startFresh') { S = blank(); save(); renderAll(); periodSheet(); return; }
@@ -1254,11 +1350,13 @@ document.querySelector('main').addEventListener('click', ev => {
   }
   if (t.id === 'finishShop') { shopSheet(); return; }
   if (t.id === 'editFoodBudget') { foodBudgetSheet(); return; }
+  if (t.id === 'stEditBtn' && adminOnly()) return;
   if (t.id === 'stEditBtn') { stEdit = !stEdit; renderAll(); return; }
   if (t.id === 'allNeed') { snap(); for (const i of S.staples) i.need = true; save(); renderAll(); toast('Всё отмечено к покупке', true); return; }
 });
 document.querySelector('main').addEventListener('submit', ev => {
   ev.preventDefault();
+  if ((ev.target.id === 'stForm' || ev.target.id === 'personForm') && adminOnly()) return;
   if (ev.target.id === 'stForm') {
     const name = $('stName').value.trim(); if (!name) { $('stName').focus(); return; }
     const price = num($('stPrice').value);
@@ -1271,13 +1369,8 @@ document.querySelector('main').addEventListener('submit', ev => {
     save(); renderAll();
   }
 });
-document.querySelector('main').addEventListener('submit', ev => {
-  if (ev.target.id !== 'keyForm') return;
-  ev.preventDefault();
-  let v = $('keyIn').value; const m = /#k=([^&\s]+)/.exec(v); if (m) v = decodeURIComponent(m[1]);
-  v = normCode(v);
-  if (v.length < 16) { toast('Код слишком короткий — проверьте ссылку'); return; }
-  connectSupa(v);
+document.querySelector('main').addEventListener('click', ev => {
+  if (ev.target.closest('#tgLogin')) { lg.clicked = true; setTimeout(renderAll, 400); }
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeSheet(); });
 let lastDay = today();
@@ -1289,11 +1382,16 @@ if (window.claude && typeof window.claude.use === 'function') {
   const local = () => { sh.connecting = false; renderAll(); syncStatus(); };
   Promise.resolve().then(() => window.claude.use('db')).then(d => d ? startShared(d) : local(), local);
 } else if (SUPA.url && window.crypto && crypto.subtle && /^https?:$/.test(location.protocol)) {
-  let k = '';
-  const m = /[#&]k=([^&]+)/.exec(location.hash);
-  if (m) { k = normCode(decodeURIComponent(m[1])); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
-  if (k.length < 16) { try { k = localStorage.getItem('budget.key') || ''; } catch (e) { k = ''; } }
-  if (k.length >= 16) connectSupa(k); else { sh.needKey = true; renderAll(); }
+  sh.kind = 'tg';
+  if (location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+  let tok = null, saved = null;
+  try { if (localStorage.getItem('budget.key')) { localStorage.removeItem('budget.key'); localStorage.removeItem('budget.shared'); } tok = localStorage.getItem('budget.token'); saved = JSON.parse(localStorage.getItem('budget.nonce') || 'null'); } catch (e) {}
+  if (tok) { sh.token = tok; boot(); }
+  else {
+    sh.needLogin = true;
+    if (saved && saved.n && Date.now() - saved.at < 9 * 60 * 1000) { lg.nonce = saved.n; lg.link = saved.l; lg.clicked = true; renderAll(); pollLogin(); }
+    else { renderAll(); prepLogin(); }
+  }
 }
 }
 </script>

@@ -324,6 +324,20 @@ body:has(.sheet.open) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top
 .sheet .acts{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));background:var(--card);margin:16px -18px 0;padding:12px 18px calc(4px + env(safe-area-inset-bottom));z-index:2}
 .scrim{transition:opacity .2s}
 body.sheet-open{overflow:hidden}
+/* ---- my balance card ---- */
+.mine{margin-top:12px;border-radius:26px;padding:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--pc) 22%,var(--card)),var(--card) 70%);border:1px solid color-mix(in srgb,var(--pc) 35%,transparent)}
+.mtop{display:flex;align-items:center;gap:12px}
+.mav{width:40px;height:40px;flex:none;border-radius:14px;background:var(--pc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px}
+.mlbl{flex:1;min-width:0;font-size:12px;color:var(--mute);font-weight:600;line-height:1.25}
+.mlbl b{display:block;font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mbal{font-family:Unbounded,sans-serif;font-weight:700;font-size:24px;white-space:nowrap}
+.mbal small{font-size:12px;margin-left:3px;color:var(--mute);font-weight:600}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.mgrid>div{background:var(--card2);border-radius:16px;padding:10px 12px;min-width:0}
+.mgrid span{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.mgrid b{display:block;font-family:Unbounded,sans-serif;font-size:17px;margin-top:2px;white-space:nowrap}
+.mine .neg{color:var(--red,#ff5a4e)}
+.msub{margin-top:10px;font-size:12px;color:var(--mute)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.sheet{transition:none}main>section:not([hidden]),.gbg i,.gc{animation:none!important}}
 </style>
@@ -375,7 +389,7 @@ body.sheet-open{overflow:hidden}
 <script>
 {
 const K = 'budget.v2', K1 = 'budget.v1';
-const APP_VER = '2026-12-17.5';
+const APP_VER = '2026-12-17.6';
 const SUPA = {url: 'https://wipqqgpcbrazbijvqjbx.supabase.co', key: 'sb_publishable_cFJAbtB5HvXov-SrMZJBrw_KXKqTClB'};
 const IC = {
   food:'M3 4h2l2.4 11h10.2L20 8H6.2M9 20h.01M17 20h.01',
@@ -693,6 +707,21 @@ function calc() {
   const mand = sum(S.expenses.filter(e => MAND.includes(e.cat)));
   return {spentDay, oc, unpaid, reserved, free, t, fundsT, spent, remaining, spentToday, daysLeft, totalDays, passed, daily, leftToday, foodSpent, foodLeft, ended, started, mand};
 }
+// one person's own money: what they put in minus what they spent, minus their own planned payments
+function myCalc(c) {
+  const pid = myPid() || (sh.kind === 'tg' ? '' : (S.people[0] && S.people[0].id));
+  const p = S.people.find(x => x.id === pid);
+  if (!p || S.people.length < 2) return null;
+  const mine = x => x.personId === pid;
+  const funds = sum(S.funds.filter(mine)), spent = sum(S.expenses.filter(mine));
+  const left = funds - spent;
+  const reserved = c.unpaid.filter(o => o.b.personId === pid).reduce((a, o) => a + o.val, 0);
+  const free = left - reserved;
+  const spentDay = sum(S.expenses.filter(e => mine(e) && e.date === c.t && !e.bill));
+  const daily = (free + (c.started ? spentDay : 0)) / c.daysLeft;
+  const leftToday = daily - (c.started ? spentDay : 0);
+  return {p, funds, spent, left, reserved, free, spentDay, daily, leftToday};
+}
 function plural(n, a, b, c) { n = Math.abs(n); const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; }
 
 // ---------- charts ----------
@@ -836,6 +865,7 @@ function header(c) {
 }
 
 function renderHome(c) {
+  const me = myCalc(c);
   const usedPct = c.daily > 0 ? c.spentDay / c.daily : (c.spentDay ? 1 : 0);
   const pctMoney = c.fundsT > 0 ? c.spent / c.fundsT * 100 : 0;
   const pctTime = c.passed / c.totalDays * 100;
@@ -845,18 +875,27 @@ function renderHome(c) {
   $('v-home').innerHTML = `
     ${S.demo ? `<div class="demo"><span>Это пример. Начните со своих цифр.</span><button id="startFresh">Начать с нуля</button></div>` : ''}
     <div class="hero">
-      <div class="lbl">Баланс${S.people.length > 1 ? ' · у всех вместе' : ''}</div>
+      <div class="lbl">${S.people.length > 1 ? 'Общий баланс · вместе' : 'Баланс'}</div>
       <div class="bn num">${nf.format(Math.round(c.remaining))}<small>kr</small></div>
       ${c.reserved ? `<div class="res">${icon('cal')}${kr(c.reserved)} отложено на платежи · свободно ${kr(c.free)}</div>` : ''}
       <div class="today">
         <div class="rw">${ring(usedPct, usedPct > 1 ? '#ffb27a' : '#fff', 'rgba(255,255,255,.22)')}<div>${Math.min(999, Math.round(usedPct*100))}%</div></div>
-        <div><div class="tl">${c.started ? 'Можно потратить сегодня' : 'Будет в день'}</div>
+        <div><div class="tl">${S.people.length > 1 ? (c.started ? 'Вместе можно сегодня' : 'Вместе в день') : (c.started ? 'Можно потратить сегодня' : 'Будет в день')}</div>
           <div class="tv num">${kr(c.started ? c.leftToday : c.daily)}</div>
           <div class="ts">лимит в день ${kr(c.daily)}</div></div>
       </div>
       ${c.fundsT ? `<div class="status ${fast ? 'warn' : ''}"><b></b>${fast ? 'Тратите быстрее, чем идут дни' : 'Укладываетесь в темп'} · ${Math.round(pctMoney)}% денег за ${Math.round(pctTime)}% дней</div>` : ''}
       <div class="hbtn"><button id="topUp">${icon('plus')}Пополнить</button><button id="withdraw">${icon('minus')}Снять</button></div>
     </div>
+    ${me ? `<div class="mine" style="--pc:${me.p.color}">
+      <div class="mtop"><span class="mav">${esc((me.p.name[0] || '?').toUpperCase())}</span><div class="mlbl">Мой баланс<b>${esc(me.p.name)}</b></div>
+        <div class="mbal num ${me.left < 0 ? 'neg' : ''}">${nf.format(Math.round(me.left))}<small>kr</small></div></div>
+      <div class="mgrid">
+        <div><span>${c.started ? 'Мне можно сегодня' : 'Мне в день'}</span><b class="num ${(c.started ? me.leftToday : me.daily) < 0 ? 'neg' : ''}">${kr(c.started ? me.leftToday : me.daily)}</b></div>
+        <div><span>Мой лимит в день</span><b class="num ${me.daily < 0 ? 'neg' : ''}">${kr(me.daily)}</b></div>
+      </div>
+      <div class="msub">внёс(ла) ${kr(me.funds)} · потратил(а) ${kr(me.spent)}${me.reserved ? ' · на мои платежи ' + kr(me.reserved) : ''}</div>
+    </div>` : ''}
     <div class="tiles">
       <div class="tile"><div class="ic" style="background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue2)">${icon('wallet')}</div><div class="t">Сегодня потрачено</div><div class="v">${kr(c.spentToday)}</div></div>
       <button class="tile" data-go="food" style="text-align:left"><div class="ic" style="background:color-mix(in srgb,#1fae74 16%,transparent);color:#1fae74">${icon('food')}</div><div class="t">${need ? 'Купить продуктов' : 'На еду осталось'}</div><div class="v ${c.foodLeft < 0 ? 'neg' : ''}">${need ? need + ' шт' : kr(c.foodLeft)}</div></button>

@@ -6,6 +6,12 @@
 <meta name="theme-color" content="#2b4bff">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Бюджет">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Наш бюджет</title>
 <meta name="claude:search" content="Мобильное приложение для личного и совместного бюджета в норвежских кронах: баланс, кнопки пополнить и снять, сколько можно тратить сегодня и в день до конца периода. Траты по категориям с иконками, гривны с пересчётом, диаграммы трат по дням, остатка денег, по неделям и круговая по категориям. Раздел запланированных платежей (аренда, связь, подписки) с напоминанием и отметкой «оплачено». Вкладка готовки с бюджетом на еду и постоянным списком продуктов: отмечаешь, чего нет, и закупаешься раз в неделю. Можно вести общий бюджет вдвоём: данные синхронизируются между участниками. Похоже на финтех-трекер расходов или планировщик до зарплаты.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -389,7 +395,7 @@ body.sheet-open{overflow:hidden}
 <script>
 {
 const K = 'budget.v2', K1 = 'budget.v1';
-const APP_VER = '2026-12-17.6';
+const APP_VER = '2026-12-17.7';
 const SUPA = {url: 'https://wipqqgpcbrazbijvqjbx.supabase.co', key: 'sb_publishable_cFJAbtB5HvXov-SrMZJBrw_KXKqTClB'};
 const IC = {
   food:'M3 4h2l2.4 11h10.2L20 8H6.2M9 20h.01M17 20h.01',
@@ -1636,6 +1642,11 @@ document.addEventListener('gesturechange', e => e.preventDefault(), {passive: fa
 document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive: false});
 document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, {passive: false});
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
+
+// installable app on Android: register the service worker (only on the real site)
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.claude && typeof window.claude.use === 'function')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
 
 const TG_MODE = !(window.claude && typeof window.claude.use === 'function') && !!SUPA.url && !!(window.crypto && crypto.subtle) && /^https?:$/.test(location.protocol);
 if (TG_MODE) sh.kind = 'tg';

@@ -397,7 +397,7 @@ body.sheet-open{overflow:hidden}
 <script>
 {
 const K = 'budget.v2', K1 = 'budget.v1';
-const APP_VER = '2026-12-17.8';
+const APP_VER = '2026-12-17.9';
 const SUPA = {url: 'https://wipqqgpcbrazbijvqjbx.supabase.co', key: 'sb_publishable_cFJAbtB5HvXov-SrMZJBrw_KXKqTClB'};
 const IC = {
   food:'M3 4h2l2.4 11h10.2L20 8H6.2M9 20h.01M17 20h.01',
@@ -552,7 +552,12 @@ function pushShared() {
   const sj = stable(settingsOf(S));
   if (sh.remote.settings !== sj) { sh.remote.settings = sj; sh.hasSettings = true; dbWrite('settings/main', JSON.parse(sj)); }
 }
+// bulk changes (new period, restore, removing a person) are sent "quiet": the bot does not announce each record
+let quietSave = false;
+const quietPaths = new Set();
+function saveQuiet() { quietSave = true; try { save(); } finally { quietSave = false; } }
 function dbWrite(path, data, tries = 0) {
+  if (quietSave) quietPaths.add(path);
   const j = sh.jobs.find(x => x.path === path);
   if (j) { j.data = data; j.tries = tries; } else sh.jobs.push({path, data, tries});
   pump();
@@ -1146,7 +1151,8 @@ function fnDb() {
     const i = k.indexOf('/'), col = k.slice(0, i), id = k.slice(i + 1);
     pending.set(k, data); emit([col], [k]);
     try {
-      await api('write', {col, id, data});
+      const quiet = quietPaths.delete(k);
+      await api('write', quiet ? {col, id, data, quiet: true} : {col, id, data});
       if (data) mirror.set(k, data); else mirror.delete(k);
       setTimeout(() => poll(false), 300);
     } finally { if (pending.get(k) === data) pending.delete(k); emit([col], [k]); }
@@ -1489,7 +1495,7 @@ function periodSheet() {
     const t = today(), len = diff(S.start, S.end);
     S.funds = [...peopleStats().filter(r => Math.round(r.left) !== 0).map(r => ({id: uid(), personId: r.p.id, amount: Math.round(r.left), cur: 'NOK', val: Math.round(r.left), cat: null, note: 'Остаток с прошлого периода', date: t})), ...fundsLater()];
     S.expenses = []; S.start = t; S.end = addDays(t, Math.max(len, 1)); S.demo = false;
-    save(); renderAll(); toast('Новый период начат', true);
+    saveQuiet(); renderAll(); toast('Новый период начат', true);
   });
   $('copyB').onclick = async () => {
     try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Копия в буфере обмена'); }
@@ -1502,7 +1508,7 @@ function periodSheet() {
       if (!d || !Array.isArray(d.people) || !Array.isArray(d.expenses) || !Array.isArray(d.funds)) throw 0;
       if (d.v !== 2 || !d.staples) d = migrate(d);
       d = clean(d);
-      snap(); S = d; save(); closeSheet(); renderAll(); toast('Восстановлено', true);
+      snap(); S = d; saveQuiet(); closeSheet(); renderAll(); toast('Восстановлено', true);
     } catch (e) { $('impMsg').innerHTML = '<span class="neg">Это не похоже на копию из приложения</span>'; }
   };
   $('resetAll').onclick = () => confirmSheet('Удалить все данные?', (sh.on ? 'Траты, деньги, платежи и продукты будут стёрты у всех участников.' : 'Траты, деньги, платежи и продукты будут стёрты.') + ' Сразу после можно нажать «Отменить».', 'Удалить', () => {
@@ -1534,7 +1540,7 @@ function personSheet(id) {
     S.funds = S.funds.filter(x => x.personId !== id); S.expenses = S.expenses.filter(x => x.personId !== id);
     if (S.food.defaultPerson === id) S.food.defaultPerson = S.people[0].id;
     for (const b of S.bills) if (b.personId === id) b.personId = S.people[0].id;
-    save(); closeSheet(); renderAll(); toast(p.name + ' удалён(а)', true);
+    saveQuiet(); closeSheet(); renderAll(); toast(p.name + ' удалён(а)', true);
   };
 }
 

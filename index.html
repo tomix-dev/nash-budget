@@ -88,6 +88,10 @@ main>section>.card:first-child{margin-top:0}
 .bar u{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
 .barl{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-top:7px}
 .tip{margin-top:12px;padding:11px 14px;border-radius:14px;background:var(--card2);font-size:15px;line-height:1.4}
+.wk{display:flex;flex-wrap:wrap;gap:12px 24px}
+.wk div{flex:1 1 120px;min-width:0}
+.wk span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.wk b{font-size:20px;white-space:nowrap}
 .tip.w{background:color-mix(in srgb,var(--acc) 14%,var(--card))}
 .per{display:flex;align-items:flex-start;gap:12px;padding:12px 0}
 .per+.per{border-top:1px solid var(--hair)}
@@ -335,7 +339,7 @@ body.sheet-open{overflow:hidden}
 <script>
 {
 const K = 'budget.v2', K1 = 'budget.v1';
-const APP_VER = '2026-12-25.1';
+const APP_VER = '2026-12-25.2';
 const SUPA = {url: 'https://wipqqgpcbrazbijvqjbx.supabase.co', key: 'sb_publishable_cFJAbtB5HvXov-SrMZJBrw_KXKqTClB'};
 const IC = {
   food:'M3 4h2l2.4 11h10.2L20 8H6.2M9 20h.01M17 20h.01',
@@ -855,6 +859,19 @@ function todayCard(c) {
     <div class="barl"><span>потрачено ${kr(c.spentDay)}</span><span>норма на день ${kr(c.daily)}</span></div>
     ${over ? `<p class="tip w">${tom === null ? 'Сегодня последний день периода.' : tom > 0 ? `С завтра — <b>${kr(tom)} в день</b>, тогда хватит до ${fmtF(S.end)}.` : 'Свободных денег больше нет.'}</p>` : ''}</div>`;
 }
+// this week (Monday to Sunday) and what next week allows; same math as the bot's weekly message
+function weekCard(c) {
+  if (!c.started || c.ended || !c.fundsT || c.free <= 0) return '';
+  const t = c.t, dow = (P(t).getDay() + 6) % 7, mon = addDays(t, -dow), sun = addDays(mon, 6), left = diff(t, S.end);
+  if (left < 1) return '';
+  const spent = sum(S.expenses.filter(e => !e.bill && e.date >= mon && e.date <= t));
+  const keep = c.leftToday > 0 && t !== sun, per = keep ? c.daily : c.free / left, stop = S.end < sun ? S.end : sun;
+  const more = (keep ? c.leftToday : 0) + per * diff(t, stop), a = addDays(sun, 1), b = S.end < addDays(sun, 7) ? S.end : addDays(sun, 7);
+  const next = a <= S.end ? per * (diff(a, b) + 1) : 0;
+  return `<div class="card"><div class="ch"><h2>Неделя</h2><span>${fmtD(mon)} – ${fmtD(sun)}</span></div>
+    <div class="wk"><div><span>Потрачено</span><b class="num">${kr(spent)}</b></div>${t === sun ? '' : `<div><span>Ещё до ${fmtD(stop)}</span><b class="num">${kr(more)}</b></div>`}</div>
+    ${next ? `<p class="tip">На следующую неделю: <b>${kr(next)}</b>${S.people.length > 1 ? ' на всех' : ''}, это ${kr(per)} в день.</p>` : ''}</div>`;
+}
 function peopleCard(c) {
   if (S.people.length < 2 || !c.fundsT) return '';
   const me = meId(), rows = [...S.people].sort((a, b) => (b.id === me) - (a.id === me)).map(p => personCalc(p, c));
@@ -872,6 +889,7 @@ function renderHome(c) {
     ${S.demo ? `<div class="demo"><span>Это пример с чужими цифрами</span><button id="startFresh">Начать со своих</button></div>` : ''}
     ${heroCard(c, fc)}
     ${todayCard(c)}
+    ${weekCard(c)}
     ${peopleCard(c)}
     ${c.unpaid.length || after ? `<div class="card"><div class="ch"><h2>Нужно оплатить</h2><span>${c.unpaid.length ? kr(c.reserved) : ''}</span></div>${c.unpaid.length ? c.unpaid.slice(0, 3).map(o => planRow(o, c.t)).join('') : `<p class="sub">До ${fmtF(S.end)} всё оплачено.</p>`}${after}${c.unpaid.length > 3 ? `<button class="linkbtn" data-go="plan">Ещё ${c.unpaid.length - 3}</button>` : ''}</div>` : ''}
     <div class="card"><div class="ch"><h2>Последние траты</h2></div>
